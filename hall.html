@@ -1,0 +1,690 @@
+﻿﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闪念 - 大厅</title>
+    <!-- 数据库配置 -->
+    <script>
+        const DATABASE_URL = 'https://ljbieghrksbcyyczwhws.supabase.co';
+        const DATABASE_APIKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqYmllZ2hya3NiY3l5Y3p3aHdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzODczNzIsImV4cCI6MjA5Mzk2MzM3Mn0.8SFj75d7cbyX4faGD769QpHFpoXiDQ_T070vdSWtkvg';
+    </script>
+    <!-- 引入 Supabase 客户端库 -->
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script>
+        // 创建 Supabase 客户端
+        let supabaseClient = null;
+        // 检查 Supabase 库是否已加载（库会创建全局 supabase 对象）
+        if (typeof window.supabase !== 'undefined' && window.supabase.createClient) {
+            supabaseClient = window.supabase.createClient(DATABASE_URL, DATABASE_APIKEY);
+            console.log('Supabase 客户端初始化成功');
+        } else {
+            console.warn('Supabase 库加载失败');
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background-color: #1a1a1a; 
+            min-height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: #2a2a2a;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+        }
+        .navbar h1 {
+            color: #667eea;
+            font-size: 20px;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        .nav-btn {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .nav-btn:hover {
+            background: #764ba2;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            margin-top: 70px;
+            padding: 20px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* 发布框 */
+        .post-box {
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .post-box textarea {
+            width: 100%;
+            min-height: 100px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            resize: none;
+            background: #2a2a2a;
+            color: #fff;
+        }
+        .post-box textarea::placeholder {
+            color: #666;
+        }
+        .post-actions {
+            display: flex;
+            justify-content: flex-end;
+            border-top: 1px solid #444;
+            padding-top: 15px;
+        }
+        .post-btn {
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .post-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* 笔记卡片 */
+        .note-card {
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .note-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+        .avatar.official {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 100%);
+            border: 2px solid #ff6b6b;
+        }
+        .user-info {
+            display: flex;
+            flex-direction: column;
+        }
+        .nickname {
+            font-weight: bold;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .verified-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            background: linear-gradient(135deg, #1da1f2 0%, #0d8bd9 100%);
+            border-radius: 50%;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .post-time {
+            font-size: 12px;
+            color: #666;
+        }
+        .note-content {
+            color: #ddd;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        .note-actions {
+            display: flex;
+            gap: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #444;
+        }
+        .action-btn {
+            background: none;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .action-btn:hover {
+            color: #667eea;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            right: 20px;
+            top: 70px;
+            width: 280px;
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .sidebar h3 {
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        .sidebar-item {
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #888;
+        }
+        .sidebar-item:hover {
+            background: #3a3a3a;
+        }
+        .sidebar-item.active {
+            background: #667eea;
+            color: #fff;
+        }
+        .sidebar-item span {
+            font-size: 14px;
+        }
+
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+        }
+        .modal-content h2 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 15px;
+            outline: none;
+            background: #3a3a3a;
+            color: #fff;
+        }
+        .modal-input:focus {
+            border-color: #667eea;
+        }
+        .modal-input::placeholder {
+            color: #666;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .modal-btn.cancel {
+            background: #444;
+            color: #ccc;
+        }
+        .modal-btn.confirm {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1000px) {
+            .sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <div class="navbar">
+        <h1>闪念</h1>
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+        <!-- 发布框 -->
+        <div class="post-box">
+            <textarea id="post-content" placeholder="分享你的闪念..."></textarea>
+            <div class="post-actions">
+                <button class="post-btn" onclick="postNote()">发布</button>
+            </div>
+        </div>
+
+        <!-- 笔记列表 -->
+        <div id="notes-list">
+            <!-- 模拟数据 -->
+            <div class="note-card">
+                <div class="note-header">
+                    <div class="avatar">用</div>
+                    <div class="user-info">
+                        <span class="nickname">用户一</span>
+                        <span class="post-time">10分钟前</span>
+                    </div>
+                </div>
+                <div class="note-content">今天天气真好，阳光明媚，适合出去走走。生活中总有一些小确幸值得记录。</div>
+                <div class="note-actions">
+                    <button class="action-btn" onclick="likeNote(this)">❤️ 点赞</button>
+                    <button class="action-btn" onclick="commentNote(this)">💬 评论</button>
+                    <button class="action-btn" onclick="shareNote(this)">🔗 分享</button>
+                </div>
+            </div>
+
+            <div class="note-card">
+                <div class="note-header">
+                    <div class="avatar">用</div>
+                    <div class="user-info">
+                        <span class="nickname">用户二</span>
+                        <span class="post-time">25分钟前</span>
+                    </div>
+                </div>
+                <div class="note-content">刚刚读完一本好书，书中说："生活不是等待风暴过去，而是学会在雨中翩翩起舞。" 很有感触。</div>
+                <div class="note-actions">
+                    <button class="action-btn" onclick="likeNote(this)">❤️ 点赞</button>
+                    <button class="action-btn" onclick="commentNote(this)">💬 评论</button>
+                    <button class="action-btn" onclick="shareNote(this)">🔗 分享</button>
+                </div>
+            </div>
+
+            <div class="note-card">
+                <div class="note-header">
+                    <div class="avatar">用</div>
+                    <div class="user-info">
+                        <span class="nickname">用户三</span>
+                        <span class="post-time">1小时前</span>
+                    </div>
+                </div>
+                <div class="note-content">编程是一件很有趣的事情，每一行代码都是解决问题的钥匙。今天又学到了新东西，开心！</div>
+                <div class="note-actions">
+                    <button class="action-btn" onclick="likeNote(this)">❤️ 点赞</button>
+                    <button class="action-btn" onclick="commentNote(this)">💬 评论</button>
+                    <button class="action-btn" onclick="shareNote(this)">🔗 分享</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+        <h3>菜单</h3>
+        <div class="sidebar-item active" onclick="showHall()">
+            <span>🏠 大厅</span>
+        </div>
+        <div class="sidebar-item" onclick="showMyProfile()">
+            <span>👤 我的</span>
+        </div>
+        <div class="sidebar-item" onclick="showSettings()">
+            <span>⚙️ 设置</span>
+        </div>
+    </div>
+
+    <!-- 设置模态框 -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <h2>个人设置</h2>
+            <input type="text" class="modal-input" id="setting-nickname" placeholder="昵称">
+            <input type="text" class="modal-input" id="setting-bio" placeholder="个人简介">
+            <input type="text" class="modal-input" id="setting-location" placeholder="所在地">
+            <div class="modal-actions">
+                <button class="modal-btn cancel" onclick="closeModal('settings-modal')">取消</button>
+                <button class="modal-btn confirm" onclick="saveSettings()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 获取当前用户
+        function getCurrentUser() {
+            const user = localStorage.getItem('currentUser');
+            return user ? JSON.parse(user) : null;
+        }
+
+        // 发布笔记（保存到数据库）
+        async function postNote() {
+            const content = document.getElementById('post-content').value;
+            if (!content.trim()) {
+                alert('请输入内容');
+                return;
+            }
+
+            const user = getCurrentUser();
+            const nickname = user?.nickname || '用户';
+            
+            // 检查 supabaseClient 是否可用
+            if (!supabaseClient) {
+                alert('数据库连接不可用，请稍后重试');
+                return;
+            }
+            
+            try {
+                // 使用 Supabase 客户端保存到数据库
+                const { data, error } = await supabaseClient
+                    .from('notes')
+                    .insert([{ content: content, author_nickname: nickname }]);
+                
+                if (error) {
+                    console.log('保存失败:', error);
+                    alert('保存失败，请重试');
+                } else {
+                    console.log('笔记保存成功:', data);
+                    
+                    // 添加到页面
+                    const noteCard = document.createElement('div');
+                    noteCard.className = 'note-card';
+                    const isOfficial = nickname === '闪念';
+                    noteCard.innerHTML = `
+                        <div class="note-header">
+                            <div class="avatar${isOfficial ? ' official' : ''}">${nickname.charAt(0)}</div>
+                            <div class="user-info">
+                                <span class="nickname">${nickname}${isOfficial ? '<span class="verified-badge">V</span>' : ''}</span>
+                                <span class="post-time">刚刚</span>
+                            </div>
+                        </div>
+                        <div class="note-content">${content}</div>
+                        <div class="note-actions">
+                            <button class="action-btn" onclick="likeNote(this)">❤️ 点赞</button>
+                            <button class="action-btn" onclick="commentNote(this)">�� 评论</button>
+                            <button class="action-btn" onclick="shareNote(this)">�� 分享</button>
+                            ${isAdmin() ? '<button class="action-btn" style="color: #ff4757;" onclick="deleteNote(this.parentElement.parentElement)">񄒬 删除</button>' : ''}
+                        </div>
+                    `;
+                    
+                    document.getElementById('notes-list').prepend(noteCard);
+                    document.getElementById('post-content').value = '';
+                }
+            } catch (error) {
+                console.log('保存异常:', error.message);
+                alert('保存失败，请重试');
+            }
+        }
+
+        // 从数据库加载笔记
+        async function loadNotes() {
+            // 检查 supabaseClient 是否可用
+            if (!supabaseClient) {
+                console.log('数据库连接不可用，使用模拟数据');
+                return; // 保留页面上的模拟数据
+            }
+            
+            try {
+                // 使用 Supabase 客户端加载笔记
+                const { data: notes, error } = await supabaseClient
+                    .from('notes')
+                    .select('*')
+                    .order('id', { ascending: false });
+                
+                if (error) {
+                    console.log('加载失败:', error);
+                } else {
+                    console.log('从数据库加载笔记:', notes);
+                    
+                    const notesList = document.getElementById('notes-list');
+                    notesList.innerHTML = ''; // 清空现有内容
+                    
+                    // 如果没有笔记，显示提示
+                    if (!notes || notes.length === 0) {
+                        notesList.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">还没有笔记，快来发布第一条吧！</p>';
+                        return;
+                    }
+                    
+                    // 添加所有笔记
+                    notes.forEach(note => {
+                        const noteCard = document.createElement('div');
+                        noteCard.className = 'note-card';
+                        const nickname = note.author_nickname || '用户';
+                        
+                        const isOfficial = nickname === '闪念';
+                        noteCard.innerHTML = `
+                            <div class="note-header">
+                                <div class="avatar${isOfficial ? ' official' : ''}">${nickname.charAt(0)}</div>
+                                <div class="user-info">
+                                    <span class="nickname">${nickname}${isOfficial ? '<span class="verified-badge">V</span>' : ''}</span>
+                                    <span class="post-time">刚刚</span>
+                                </div>
+                            </div>
+                            <div class="note-content">${note.content}</div>
+                            <div class="note-actions">
+                                <button class="action-btn" onclick="likeNote(this)">❤️ 点赞</button>
+                                <button class="action-btn" onclick="commentNote(this)">�� 评论</button>
+                                <button class="action-btn" onclick="shareNote(this)">�� 分享</button>
+                                ${isAdmin ? '<button class="action-btn" style="color: #ff4757;" onclick="deleteNote(this.parentElement.parentElement, ' + note.id + ')">�� 删除</button>' : ''}
+                            </div>
+                        `;
+                        
+                        notesList.appendChild(noteCard);
+                    });
+                }
+            } catch (error) {
+                console.log('加载异常:', error.message);
+            }
+        }
+
+        // 格式化时间
+        function formatTimeAgo(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+            
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins}分钟前`;
+            if (diffHours < 24) return `${diffHours}小时前`;
+            if (diffDays < 30) return `${diffDays}天前`;
+            return date.toLocaleDateString();
+        }
+
+        // 点赞
+        function likeNote(btn) {
+            btn.style.color = '#ff4757';
+            alert('点赞成功！');
+        }
+
+        // 评论
+        function commentNote(btn) {
+            const comment = prompt('请输入评论内容：');
+            if (comment) {
+                alert('评论成功！');
+            }
+        }
+
+        // 分享
+        function shareNote(btn) {
+            alert('分享链接已复制到剪贴板！');
+        }
+
+        // 检查是否为管理员（官方用户）
+        function isAdmin() {
+            const user = getCurrentUser();
+            return user && user.email === 'shannian@official.com';
+        }
+
+        // 删除笔记（管理员权限）
+        async function deleteNote(noteCard, noteId) {
+            if (!confirm('确定要删除这条笔记吗？')) return;
+
+            // 从页面删除
+            noteCard.remove();
+
+            // 如果有 noteId，从数据库删除
+            if (noteId && supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('notes')
+                        .delete()
+                        .eq('id', noteId);
+
+                    if (error) {
+                        console.log('删除失败:', error);
+                    } else {
+                        console.log('笔记删除成功');
+                    }
+                } catch (error) {
+                    console.log('删除异常:', error.message);
+                }
+            }
+        }
+
+        // 显示设置
+        function showSettings() {
+            const user = getCurrentUser();
+            if (user) {
+                document.getElementById('setting-nickname').value = user.nickname || '';
+                document.getElementById('setting-bio').value = user.bio || '';
+                document.getElementById('setting-location').value = user.location || '';
+            }
+            document.getElementById('settings-modal').style.display = 'flex';
+        }
+
+        // 关闭模态框
+        function closeModal(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // 保存设置（保存到数据库）
+        async function saveSettings() {
+            const user = getCurrentUser();
+            if (user) {
+                const nickname = document.getElementById('setting-nickname').value;
+                const bio = document.getElementById('setting-bio').value;
+                const location = document.getElementById('setting-location').value;
+                
+                // 更新本地存储
+                user.nickname = nickname;
+                user.bio = bio;
+                user.location = location;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                
+                // 保存到数据库
+                try {
+                    const response = await fetch(DATABASE_URL + '/rest/v1/users?email=eq.' + encodeURIComponent(user.email), {
+                        method: 'PUT',
+                        headers: {
+                            'apikey': DATABASE_APIKEY,
+                            'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            nickname: nickname,
+                            bio: bio,
+                            location: location
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        console.log('用户设置保存到数据库成功');
+                    }
+                } catch (error) {
+                    console.log('保存到数据库失败:', error.message);
+                }
+                
+                alert('设置保存成功！');
+                closeModal('settings-modal');
+            }
+        }
+
+        // 显示大厅
+        function showHall() {
+            // 已经在大厅页面
+        }
+
+        // 显示个人主页
+        function showMyProfile() {
+            window.location.href = 'user.html';
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'Index.html';
+        }
+
+        // 页面加载时检查登录状态并加载笔记
+        window.onload = function() {
+            const user = getCurrentUser();
+            if (!user) {
+                window.location.href = 'Index.html';
+                return;
+            }
+            
+            // 加载笔记
+            loadNotes();
+        }
+    </script>
+</body>
+</html>

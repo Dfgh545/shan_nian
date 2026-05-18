@@ -1,0 +1,449 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闪念 - 我的主页</title>
+    <script>
+        const DATABASE_URL = 'https://ljbieghrksbcyyczwhws.supabase.co';
+        const DATABASE_APIKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqYmllZ2hya3NiY3l5Y3p3aHdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzODczNzIsImV4cCI6MjA5Mzk2MzM3Mn0.8SFj75d7cbyX4faGD769QpHFpoXiDQ_T070vdSWtkvg';
+    </script>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background-color: #f0f2f5; 
+            min-height: 100vh;
+        }
+
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+        }
+        .navbar h1 {
+            color: #667eea;
+            font-size: 20px;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        .nav-btn {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .nav-btn:hover {
+            background: #764ba2;
+        }
+
+        .main-content {
+            margin-top: 70px;
+            padding: 20px;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .user-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .avatar-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .nickname {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        .email {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .info-label {
+            color: #999;
+            font-size: 14px;
+        }
+        .info-value {
+            color: #333;
+            font-size: 14px;
+        }
+
+        .edit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .edit-btn:hover {
+            opacity: 0.9;
+        }
+
+        .edit-form {
+            display: none;
+            margin-top: 20px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .input-group input,
+        .input-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+        .input-group input:focus,
+        .input-group textarea:focus {
+            border-color: #667eea;
+        }
+        .input-group textarea {
+            min-height: 80px;
+            resize: none;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .form-btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .form-btn.cancel {
+            background: #f0f0f0;
+            color: #666;
+        }
+        .form-btn.confirm {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>闪念</h1>
+        <div class="nav-buttons">
+            <button class="nav-btn" onclick="goBack()">返回大厅</button>
+            <button class="nav-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="user-card">
+            <div class="avatar-section">
+                <div class="avatar" id="user-avatar">用</div>
+                <div class="nickname" id="user-nickname">未设置</div>
+                <div class="email" id="user-email">未登录</div>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">昵称</span>
+                <span class="info-value" id="info-nickname">未设置</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">邮箱</span>
+                <span class="info-value" id="info-email">-</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">个人简介</span>
+                <span class="info-value" id="info-bio">未设置</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">所在地</span>
+                <span class="info-value" id="info-location">未设置</span>
+            </div>
+
+            <button class="edit-btn" onclick="showEditForm()">编辑资料</button>
+
+            <div class="edit-form" id="edit-form">
+                <div class="input-group">
+                    <label>昵称</label>
+                    <input type="text" id="edit-nickname" placeholder="请输入昵称">
+                </div>
+                <div class="input-group">
+                    <label>个人简介</label>
+                    <textarea id="edit-bio" placeholder="介绍一下自己"></textarea>
+                </div>
+                <div class="input-group">
+                    <label>所在地</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="edit-location" placeholder="你的位置" style="flex: 1;">
+                        <button class="send-code-btn" onclick="getCurrentLocation()" id="location-btn">📍 获取位置</button>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="form-btn cancel" onclick="hideEditForm()">取消</button>
+                    <button class="form-btn confirm" onclick="saveProfile()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getCurrentUser() {
+            const user = localStorage.getItem('currentUser');
+            return user ? JSON.parse(user) : null;
+        }
+
+        function loadUserInfo() {
+            const user = getCurrentUser();
+            if (!user) {
+                window.location.href = 'Index.html';
+                return;
+            }
+
+            document.getElementById('user-avatar').textContent = (user.nickname || user.email).charAt(0);
+            document.getElementById('user-nickname').textContent = user.nickname || '用户';
+            document.getElementById('user-email').textContent = user.email;
+            document.getElementById('info-nickname').textContent = user.nickname || '未设置';
+            document.getElementById('info-email').textContent = user.email;
+            document.getElementById('info-bio').textContent = user.bio || '未设置';
+            document.getElementById('info-location').textContent = user.location || '未设置';
+
+            document.getElementById('edit-nickname').value = user.nickname || '';
+            document.getElementById('edit-bio').value = user.bio || '';
+            document.getElementById('edit-location').value = user.location || '';
+        }
+
+        function showEditForm() {
+            document.getElementById('edit-form').style.display = 'block';
+        }
+
+        function hideEditForm() {
+            document.getElementById('edit-form').style.display = 'none';
+        }
+
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                alert('您的浏览器不支持地理定位');
+                return;
+            }
+
+            const btn = document.getElementById('location-btn');
+            btn.disabled = true;
+            btn.innerText = '定位中...';
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const latitude = position.coords.latitude;
+                    const longitude = position.coords.longitude;
+                    getAddressFromCoords(latitude, longitude, btn);
+                },
+                function(error) {
+                    let errorMsg = '获取位置失败';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = '您拒绝了位置权限请求，请在浏览器设置中开启';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = '位置信息不可用';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = '获取位置超时';
+                            break;
+                    }
+                    alert(errorMsg);
+                    btn.disabled = false;
+                    btn.innerText = '📍 获取位置';
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        async function getAddressFromCoords(latitude, longitude, btn) {
+            const services = [
+                () => fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1&limit=1&accept-language=zh-CN`)
+                    .then(res => res.json()),
+                () => fetch(`https://api.geoapify.com/v1/geocode/reverse?lat=${latitude}&lon=${longitude}&apiKey=709ed4e636ab4640a142e782f53f5dd7&lang=zh`)
+                    .then(res => res.json()),
+                () => fetch(`https://www.mapquestapi.com/geocoding/v1/reverse?key=Gmjtd%7Clu6t2qu0n1%2C25%3Do5-l60w0&location=${latitude},${longitude}&outputFormat=json`)
+                    .then(res => res.json())
+            ];
+
+            for (let i = 0; i < services.length; i++) {
+                try {
+                    const data = await services[i]();
+                    const address = parseAddress(data, i);
+                    if (address) {
+                        document.getElementById('edit-location').value = address;
+                        btn.disabled = false;
+                        btn.innerText = '📍 获取位置';
+                        return;
+                    }
+                } catch (error) {
+                    console.log(`服务${i + 1}调用失败:`, error);
+                    continue;
+                }
+            }
+
+            document.getElementById('edit-location').value = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            btn.disabled = false;
+            btn.innerText = '📍 获取位置';
+        }
+
+        function parseAddress(data, serviceIndex) {
+            switch(serviceIndex) {
+                case 0:
+                    if (data.display_name) {
+                        if (data.address.city) return data.address.city;
+                        if (data.address.town) return data.address.town;
+                        if (data.address.village) return data.address.village;
+                        if (data.address.state) return data.address.state;
+                        return data.display_name.substring(0, 30);
+                    }
+                    break;
+                case 1:
+                    if (data.features && data.features.length > 0) {
+                        const props = data.features[0].properties;
+                        if (props.city) return props.city;
+                        if (props.town) return props.town;
+                        if (props.state) return props.state;
+                        if (props.formatted) return props.formatted.substring(0, 30);
+                    }
+                    break;
+                case 2:
+                    if (data.results && data.results.length > 0) {
+                        const loc = data.results[0].locations[0];
+                        if (loc.adminArea5) return loc.adminArea5;
+                        if (loc.adminArea4) return loc.adminArea4;
+                        if (loc.adminArea3) return loc.adminArea3;
+                        if (loc.street) return loc.street;
+                        if (loc.postalCode) return loc.postalCode;
+                        if (loc.adminArea1) return loc.adminArea1;
+                    }
+                    break;
+            }
+            return null;
+        }
+
+        async function saveProfile() {
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const nickname = document.getElementById('edit-nickname').value;
+            const bio = document.getElementById('edit-bio').value;
+            const location = document.getElementById('edit-location').value;
+
+            user.nickname = nickname;
+            user.bio = bio;
+            user.location = location;
+            localStorage.setItem('currentUser', JSON.stringify(user));
+
+            loadUserInfo();
+            hideEditForm();
+
+            try {
+                const response = await fetch(DATABASE_URL + '/rest/v1/users?email=eq.' + encodeURIComponent(user.email), {
+                    method: 'PATCH',
+                    headers: {
+                        'apikey': DATABASE_APIKEY,
+                        'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nickname: nickname,
+                        bio: bio,
+                        location: location
+                    })
+                });
+
+                if (response.ok) {
+                    console.log('用户资料保存到数据库成功');
+                } else {
+                    const errorData = await response.json();
+                    console.log('保存到数据库失败:', errorData);
+                    alert('保存到数据库失败: ' + (errorData.message || '未知错误'));
+                }
+            } catch (error) {
+                console.log('保存到数据库失败:', error.message);
+                alert('保存到数据库失败: ' + error.message);
+            }
+
+            alert('资料保存成功！');
+        }
+
+        function goBack() {
+            window.location.href = 'hall.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'Index.html';
+        }
+
+        window.onload = function() {
+            loadUserInfo();
+        }
+    </script>
+</body>
+</html>

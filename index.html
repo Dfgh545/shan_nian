@@ -1,0 +1,463 @@
+﻿﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闪念 - 登录/注册</title>
+    <!-- 数据库配置 (请填写您的数据库信息) -->
+    <script>
+        const DATABASE_URL = 'https://ljbieghrksbcyyczwhws.supabase.co';  // 请填写您的数据库URL
+        const DATABASE_APIKEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqYmllZ2hya3NiY3l5Y3p3aHdzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgzODczNzIsImV4cCI6MjA5Mzk2MzM3Mn0.8SFj75d7cbyX4faGD769QpHFpoXiDQ_T070vdSWtkvg';  // 请填写您的数据库API Key
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background-color: #1a1a1a; 
+            height: 100vh; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .container {
+            width: 90%;
+            max-width: 360px;
+            background: #2a2a2a;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #fff;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        .toggle-tabs {
+            display: flex;
+            border-bottom: 1px solid #444;
+            margin-bottom: 20px;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            font-size: 16px;
+            color: #999;
+            cursor: pointer;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            font-weight: bold;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .input-group label {
+            display: block;
+            color: #fff;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            background: #3a3a3a;
+            color: #fff;
+        }
+        .input-group input:focus {
+            border-color: #667eea;
+        }
+        .input-group input::placeholder {
+            color: #666;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 12px;
+        }
+        /* 验证码按钮样式 */
+        .send-code-btn {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+            padding: 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .send-code-btn:disabled {
+            background: #eee;
+            color: #999;
+        }
+        /* 预设用户信息 */
+        .preset-users {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #444;
+        }
+        .preset-users p {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .preset-user {
+            background: #3a3a3a;
+            border: 1px solid #444;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .preset-user:hover {
+            background: #444;
+        }
+        .preset-user .label {
+            color: #888;
+            margin-right: 8px;
+        }
+        .preset-user .value {
+            color: #fff;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>闪念</h1>
+        </div>
+
+        <!-- 切换标签 -->
+        <div class="toggle-tabs">
+            <div class="tab active" onclick="switchTab('login')" id="login-tab">登录</div>
+            <div class="tab" onclick="switchTab('register')" id="register-tab">注册</div>
+        </div>
+
+        <!-- 邮箱输入框 (共用) -->
+        <div class="input-group">
+            <label>邮箱</label>
+            <input type="email" id="email" placeholder="请输入邮箱地址">
+        </div>
+
+        <!-- 登录表单 -->
+        <div id="login-form">
+            <div class="input-group">
+                <label>密码</label>
+                <input type="password" id="login-password" placeholder="请输入密码">
+            </div>
+            <button class="btn" onclick="login()">登录</button>
+        </div>
+
+        <!-- 注册表单 -->
+        <div id="register-form" style="display: none;">
+            <div class="input-group">
+                <label>验证码</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="register-code" placeholder="请输入6位验证码" style="flex: 1;">
+                    <button class="send-code-btn" onclick="sendRegisterCode()" id="register-code-btn">获取验证码</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>昵称</label>
+                <input type="text" id="nickname" placeholder="设置你的昵称">
+            </div>
+            <div class="input-group">
+                <label>密码</label>
+                <input type="password" id="register-password" placeholder="设置登录密码（至少6位）">
+            </div>
+            <button class="btn" onclick="register()">注册并登录</button>
+        </div>
+            <!-- 预设用户 -->
+            <div class="preset-users">
+                <p>测试账号：</p>
+                <div class="preset-user" onclick="fillPreset('shannian@official.com', '1qaz55622')">
+                    <span class="label">昵称：</span><span class="value">闪念 ✨</span>
+                    <br><span class="label">邮箱：</span><span class="value">shannian@official.com</span>
+                    <br><span class="label">密码：</span><span class="value">1qaz55622</span>
+                </div>
+                <div class="preset-user" onclick="fillPreset('2@qq.com', '123456')">
+                    <span class="label">邮箱：</span><span class="value">2@qq.com</span>
+                    <br><span class="label">密码：</span><span class="value">123456</span>
+                </div>
+            </div>
+        <div class="footer">© 2026 闪念社交</div>
+    </div>
+
+    <script>
+        // 切换登录/注册视图
+        function switchTab(tab) {
+            const loginForm = document.getElementById('login-form');
+            const registerForm = document.getElementById('register-form');
+            const loginTab = document.getElementById('login-tab');
+            const registerTab = document.getElementById('register-tab');
+
+            if (tab === 'login') {
+                loginForm.style.display = 'block';
+                registerForm.style.display = 'none';
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+            } else {
+                loginForm.style.display = 'none';
+                registerForm.style.display = 'block';
+                loginTab.classList.remove('active');
+                registerTab.classList.add('active');
+            }
+        }
+
+        // 填充预设用户信息
+        function fillPreset(email, password) {
+            document.getElementById('email').value = email;
+            document.getElementById('login-password').value = password;
+            switchTab('login');
+        }
+        // 发送注册验证码
+        function sendRegisterCode() {
+            const email = document.getElementById('email').value;
+            if (!email || !/^[\w.-]+@[\w.-]+\.\w+$/.test(email)) {
+                alert('请输入正确的邮箱地址');
+                return;
+            }
+
+            // 模拟倒计时
+            let time = 60;
+            const btn = document.getElementById('register-code-btn');
+            btn.disabled = true;
+            const timer = setInterval(() => {
+                time--;
+                btn.innerText = `${time}秒后重试`;
+                if (time <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    btn.innerText = '获取验证码';
+                }
+            }, 1000);
+
+            // 模拟发送邮件验证码
+            alert(`【闪念】验证码已发送至邮箱 ${email}，您的验证码是：123456`);
+        }
+
+        // 登录逻辑
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('login-password').value;
+
+            if (!email || !password) {
+                alert('请填写完整信息');
+                return;
+            }
+
+            // 验证邮箱格式
+            if (!/^[\w.-]+@[\w.-]+\.\w+$/.test(email)) {
+                alert('请输入正确的邮箱地址');
+                return;
+            }
+
+            // 查询数据库验证用户是否存在
+            try {
+                const response = await fetch(DATABASE_URL + '/rest/v1/users?email=eq.' + encodeURIComponent(email) + '&select=*', {
+                    method: 'GET',
+                    headers: {
+                        'apikey': DATABASE_APIKEY,
+                        'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.log('HTTP错误:', response.status, errorText);
+                    let errorMsg = '登录失败';
+                    if (response.status === 401) {
+                        errorMsg = '数据库权限错误，请检查API Key';
+                    } else if (response.status === 404) {
+                        errorMsg = '数据库表不存在';
+                    } else if (response.status === 0) {
+                        errorMsg = '网络连接失败，可能是跨域问题';
+                    }
+                    alert(errorMsg + ' (状态码: ' + response.status + ')');
+                    return;
+                }
+
+                const users = await response.json();
+
+                // 检查用户是否存在
+                if (users.length === 0) {
+                    alert('用户不存在，请先注册');
+                    return;
+                }
+
+                const user = users[0];
+
+                // 验证密码
+                if (user.password !== password) {
+                    alert('密码错误');
+                    return;
+                }
+
+                // 保存用户信息到本地存储
+                localStorage.setItem('currentUser', JSON.stringify({
+                    email: user.email,
+                    nickname: user.nickname || '',
+                    bio: user.bio || '',
+                    location: user.location || ''
+                }));
+
+                // 登录成功，跳转到大厅
+                window.location.href = 'HALL.html';
+
+            } catch (error) {
+                console.log('登录失败:', error.message);
+                alert('登录失败，请稍后重试');
+            }
+        }
+
+        // 页面加载时测试数据库连接
+        async function testDatabaseConnection() {
+            try {
+                // 检查是否是 file:// 协议（直接打开本地文件）
+                if (window.location.protocol === 'file:') {
+                    console.log('警告：当前使用 file:// 协议打开，跨域请求可能受限');
+                }
+                
+                // 使用 Supabase 正确的健康检查端点
+                const response = await fetch(DATABASE_URL + '/auth/v1/settings', {
+                    headers: {
+                        'apikey': DATABASE_APIKEY,
+                        'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('数据库连接成功', data);
+                } else if (response.status === 401) {
+                    console.log('数据库连接失败: 401 未授权 - 请检查 API Key 是否正确');
+                } else {
+                    console.log('数据库连接失败:', response.status, response.statusText);
+                }
+            } catch (error) {
+                console.log('数据库连接异常:', error.message);
+            }
+        }
+        
+        // 页面加载完成后测试数据库连接
+        window.addEventListener('load', testDatabaseConnection);
+
+        // 注册逻辑
+        async function register() {
+            const email = document.getElementById('email').value;
+            const code = document.getElementById('register-code').value;
+            const nickname = document.getElementById('nickname').value;
+            const password = document.getElementById('register-password').value;
+
+            if (!email || !code || !nickname || !password) {
+                alert('请填写完整信息');
+                return;
+            }
+
+            // 验证邮箱格式
+            if (!/^[\w.-]+@[\w.-]+\.\w+$/.test(email)) {
+                alert('请输入正确的邮箱地址');
+                return;
+            }
+
+            // 验证密码长度
+            if (password.length < 6) {
+                alert('密码至少需要6个字符');
+                return;
+            }
+
+            // 验证验证码
+            if (code !== '123456') {
+                alert('验证码错误');
+                return;
+            }
+
+            // 检查用户是否已存在
+            try {
+                const checkResponse = await fetch(DATABASE_URL + '/rest/v1/users?email=eq.' + encodeURIComponent(email) + '&select=email', {
+                    method: 'GET',
+                    headers: {
+                        'apikey': DATABASE_APIKEY,
+                        'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const existingUsers = await checkResponse.json();
+                if (existingUsers.length > 0) {
+                    alert('该邮箱已被注册');
+                    return;
+                }
+
+                // 创建用户记录
+                const createResponse = await fetch(DATABASE_URL + '/rest/v1/users', {
+                    method: 'POST',
+                    headers: {
+                        'apikey': DATABASE_APIKEY,
+                        'Authorization': 'Bearer ' + DATABASE_APIKEY,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=representation'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                        nickname: nickname
+                    })
+                });
+
+                if (!createResponse.ok) {
+                    const errorData = await createResponse.json();
+                    console.log('注册失败:', errorData);
+                    alert('注册失败，请稍后重试');
+                    return;
+                }
+
+                const user = await createResponse.json();
+
+                // 保存用户信息到本地存储
+                localStorage.setItem('currentUser', JSON.stringify({
+                    email: user.email,
+                    nickname: user.nickname,
+                    bio: user.bio || '',
+                    location: user.location || ''
+                }));
+
+                alert(`欢迎 ${nickname} 加入闪念！`);
+                window.location.href = 'HALL.html';
+
+            } catch (error) {
+                console.log('注册失败:', error.message);
+                alert('注册失败，请稍后重试');
+            }
+        }
+    </script>
+</body>
+</html>
